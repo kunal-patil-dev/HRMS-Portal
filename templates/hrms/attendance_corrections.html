@@ -1,0 +1,8 @@
+{% extends "hrms/base.html" %}
+{% block heading %}Attendance corrections{% endblock %}
+{% block content %}
+<div class="two-col equal">
+  <div class="panel"><h3>Submit correction</h3><form method="post">{% csrf_token %}<div class="form-grid">{% for f in form %}<div class="field wide"><label>{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endfor %}</div><button class="btn primary">Submit request</button></form></div>
+  <div class="panel table-wrap"><h3>Correction requests</h3><table><thead><tr><th>Employee</th><th>Date</th><th>Requested</th><th>Status</th><th>Action</th></tr></thead><tbody>{% for c in corrections %}<tr><td>{{ c.employee.full_name }}</td><td>{{ c.attendance.date|date:"d M Y" }}</td><td>{{ c.requested_check_in|time:"h:i A" }} – {{ c.requested_check_out|time:"h:i A"|default:"—" }}</td><td><span class="pill {% if c.status == 'Approved' %}green{% elif c.status == 'Rejected' %}red{% else %}amber{% endif %}">{{ c.status }}</span></td><td>{% if c.status == 'Pending' and request.user.is_superuser %}<form class="inline" method="post" action="{% url 'correction_decision' c.pk 'Approved' %}">{% csrf_token %}<button class="link-success">Approve</button></form><form class="inline" method="post" action="{% url 'correction_decision' c.pk 'Rejected' %}">{% csrf_token %}<button class="link-danger">Reject</button></form>{% else %}—{% endif %}</td></tr>{% empty %}<tr><td colspan="5" class="empty">No correction requests.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

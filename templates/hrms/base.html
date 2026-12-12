@@ -1,0 +1,59 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}HRMS{% endblock %} | Company Name</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'dashboard' %}">
+      <img class="brand-logo" src="{% static 'images/mauli-valucon-logo.png' %}" alt="Company Name">
+      <span class="brand-caption">Company Name <small>HR MANAGEMENT</small></span>
+    </a>
+    <div class="sidebar-search"><span>⌕</span><input aria-label="Search menu" placeholder="Search"></div>
+    <p class="nav-label">WORKSPACE</p>
+    <nav>
+      <a class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
+      <a class="{% if request.resolver_match.url_name == 'employees' or request.resolver_match.url_name == 'employee_add' or request.resolver_match.url_name == 'employee_edit' %}active{% endif %}" href="{% url 'employees' %}"><span class="nav-icon">♙</span><span>Employees</span></a>
+      <a class="{% if request.resolver_match.url_name == 'departments' %}active{% endif %}" href="{% url 'departments' %}"><span class="nav-icon">▦</span><span>Departments</span></a>
+      <a class="{% if request.resolver_match.url_name == 'attendance' %}active{% endif %}" href="{% url 'attendance' %}"><span class="nav-icon">◷</span><span>Attendance</span></a>
+      <a class="{% if request.resolver_match.url_name == 'attendance_calendar' %}active{% endif %}" href="{% url 'attendance_calendar' %}"><span class="nav-icon">▣</span><span>Attendance Calendar</span></a>
+      <a class="{% if request.resolver_match.url_name == 'leaves' or request.resolver_match.url_name == 'leave_decision' %}active{% endif %}" href="{% url 'leaves' %}"><span class="nav-icon">▣</span><span>Leave Management</span></a>
+      <a class="{% if request.resolver_match.url_name == 'leave_balances' %}active{% endif %}" href="{% url 'leave_balances' %}"><span class="nav-icon">◫</span><span>Leave Balances</span></a>
+    </nav>
+    <p class="nav-label">OPERATIONS</p>
+    <nav>
+      <a class="{% if request.resolver_match.url_name == 'payroll' %}active{% endif %}" href="{% url 'payroll' %}"><span class="nav-icon">₹</span><span>Payroll</span></a>
+      <a class="{% if request.resolver_match.url_name == 'finance' %}active{% endif %}" href="{% url 'finance' %}"><span class="nav-icon">▤</span><span>Finance & Expenses</span></a>
+      <a class="{% if request.resolver_match.url_name == 'attendance_corrections' %}active{% endif %}" href="{% url 'attendance_corrections' %}"><span class="nav-icon">↻</span><span>Corrections</span></a>
+      <a class="{% if request.resolver_match.url_name == 'holidays' %}active{% endif %}" href="{% url 'holidays' %}"><span class="nav-icon">◇</span><span>Holidays</span></a>
+      <a class="{% if request.resolver_match.url_name == 'reports' %}active{% endif %}" href="{% url 'reports' %}"><span class="nav-icon">⌁</span><span>Reports</span></a>
+      <a class="{% if request.resolver_match.url_name == 'notifications' %}active{% endif %}" href="{% url 'notifications' %}"><span class="nav-icon">♧</span><span>Notifications</span>{% if notification_count %}<b class="nav-badge">{{ notification_count }}</b>{% endif %}</a>
+      <a href="{% url 'admin:index' %}" target="_blank"><span class="nav-icon">⚙</span><span>Administration</span></a>
+    </nav>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <button class="mobile-menu" type="button" aria-label="Toggle menu">☰</button>
+      <div class="topbar-actions">
+        <button class="top-icon" type="button" aria-label="Messages">✉</button>
+        <button class="top-icon" type="button" aria-label="Notifications">♧<span class="notification-dot"></span></button>
+        <span class="top-status">HRMS ACTIVE</span>
+        <span class="top-profile"><span class="user-avatar">{{ request.user.username|first|upper }}</span><span class="user-name">{{ request.user.username }}</span></span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="top-icon logout-icon" title="Log out" type="submit">↪</button></form>
+      </div>
+    </header>
+    {% if messages %}<div class="messages">{% for message in messages %}<div class="message">{{ message }}</div>{% endfor %}</div>{% endif %}
+    <section class="content" data-live-dashboard-url="{% url 'dashboard_live_data' %}">
+      <div class="page-heading"><div><p>{% block eyebrow %}HR WORKSPACE{% endblock %}</p><h1>{% block heading %}Dashboard{% endblock %}</h1></div>{% block page_actions %}{% endblock %}</div>
+      {% block content %}{% endblock %}
+    </section>
+  </main>
+</div>
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{% extends "hrms/base.html" %}
+{% block heading %}Attendance calendar{% endblock %}
+{% block page_actions %}<a class="btn primary" href="{% url 'attendance_corrections' %}">Request correction</a>{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="panel-head"><div><h3>{{ month_name }}</h3><p>{{ employee.full_name|default:"Employee" }}</p></div></div>
+  <form method="get" class="toolbar section-gap"><div class="search"><input name="month" type="number" min="1" max="12" value="{{ month }}" placeholder="Month"><input name="year" type="number" min="2020" max="2100" value="{{ year }}" placeholder="Year"></div><button class="btn light">View month</button></form>
+  <div class="calendar-grid"><div class="calendar-weekday">Mon</div><div class="calendar-weekday">Tue</div><div class="calendar-weekday">Wed</div><div class="calendar-weekday">Thu</div><div class="calendar-weekday">Fri</div><div class="calendar-weekday">Sat</div><div class="calendar-weekday">Sun</div>
+  {% for day in days %}{% if day %}<div class="calendar-day {% if day.record %}{% if day.record.status == 'Leave' %}leave{% elif day.record.is_late %}late{% elif day.record.status == 'Present' %}present{% endif %}{% endif %}"><strong>{{ day.day }}</strong>{% if day.record %}<small>{{ day.record.status }}</small>{% if day.record.check_in_at %}<small>{{ day.record.check_in_at|time:"h:i A" }} – {{ day.record.check_out_at|time:"h:i A"|default:"Active" }}</small>{% endif %}{% endif %}</div>{% else %}<div></div>{% endif %}{% endfor %}
+  </div>
+</div>
+{% endblock %}

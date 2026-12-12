@@ -1,0 +1,17 @@
+{% extends "hrms/base.html" %}
+{% block heading %}Employee profile{% endblock %}
+{% block page_actions %}<a class="btn light" href="{% url 'employee_edit' employee.pk %}">Edit profile</a>{% endblock %}
+{% block content %}
+<div class="detail-grid">
+  <article class="panel profile-card"><span class="clock-avatar">{{ employee.first_name|first }}{{ employee.last_name|first }}</span><h3>{{ employee.full_name }}</h3><p class="muted">{{ employee.designation|default:"Employee" }}</p><span class="pill {% if employee.status == 'Active' %}green{% else %}red{% endif %}">{{ employee.status }}</span></article>
+  <article class="panel"><h3>Personal & account details</h3><div class="detail-list">
+    <div><small>Employee ID</small><strong>{{ employee.employee_id }}</strong></div><div><small>Department</small><strong>{{ employee.department|default:"—" }}</strong></div>
+    <div><small>Email</small><strong>{{ employee.email }}</strong></div><div><small>Phone</small><strong>{{ employee.phone|default:"—" }}</strong></div>
+    <div><small>Date of birth</small><strong>{{ employee.date_of_birth|default:"—" }}</strong></div><div><small>Date of joining</small><strong>{{ employee.date_of_joining }}</strong></div>
+    <div><small>Blood group</small><strong>{{ employee.blood_group|default:"—" }}</strong></div><div><small>Emergency contact</small><strong>{{ employee.emergency_contact|default:"—" }} · {{ employee.emergency_phone|default:"—" }}</strong></div>
+    <div><small>Bank</small><strong>{{ employee.bank_name|default:"—" }}</strong></div><div><small>Account number</small><strong>{{ employee.account_number|default:"—" }}</strong></div>
+    <div><small>IFSC</small><strong>{{ employee.ifsc_code|default:"—" }}</strong></div><div><small>PAN / UAN</small><strong>{{ employee.pan_number|default:"—" }} / {{ employee.uan_number|default:"—" }}</strong></div>
+  </div></article>
+</div>
+<article class="panel recent-panel section-gap"><div class="panel-head"><div><h3>Attendance history</h3><p>Recent 31 records</p></div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Status</th><th>Check in</th><th>Check out</th><th>Break</th><th>Working</th><th>Location</th></tr></thead><tbody>{% for r in attendance_records %}<tr><td>{{ r.date|date:"d M Y" }}</td><td><span class="pill {% if r.is_late %}amber{% elif r.status == 'Present' %}green{% else %}red{% endif %}">{% if r.is_late %}Late{% else %}{{ r.status }}{% endif %}</span></td><td>{{ r.check_in_at|time:"h:i A"|default:"—" }}</td><td>{{ r.check_out_at|time:"h:i A"|default:"—" }}</td><td>{{ r.break_minutes }} min</td><td>{{ r.working_minutes }} min</td><td>{{ r.check_in_location|default:"—" }}</td></tr>{% empty %}<tr><td colspan="7" class="empty">No attendance records.</td></tr>{% endfor %}</tbody></table></div></article>
+{% endblock %}

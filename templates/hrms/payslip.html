@@ -1,0 +1,9 @@
+{% extends "hrms/base.html" %}
+{% block heading %}Payslip{% endblock %}
+{% block page_actions %}<button class="btn light" onclick="window.print()">Print payslip</button>{% endblock %}
+{% block content %}
+<article class="panel payslip">
+  <div class="payslip-head"><div><h2>Mauli ValuCon</h2><p class="muted">Salary statement</p></div><div><b>{{ payroll.month }}/{{ payroll.year }}</b><p>{{ payroll.paid|yesno:"Paid,Pending" }}</p></div></div>
+  <div class="payslip-table"><div><small>Employee</small><h3>{{ payroll.employee.full_name }}</h3><p>{{ payroll.employee.employee_id }} · {{ payroll.employee.department|default:"General" }}</p></div><div><small>Bank</small><h3>{{ payroll.employee.bank_name|default:"Not configured" }}</h3><p>Account: {{ payroll.employee.account_number|default:"—" }}</p></div><div><small>Basic salary</small><h3>₹{{ payroll.basic }}</h3></div><div><small>Allowances</small><h3>₹{{ payroll.allowances }}</h3></div><div><small>Deductions</small><h3>₹{{ payroll.deductions }}</h3></div><div><small>Net salary</small><h3>₹{{ payroll.net_salary }}</h3></div></div>
+</article>
+{% endblock %}

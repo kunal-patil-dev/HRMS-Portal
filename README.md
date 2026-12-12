@@ -1,5 +1,10 @@
 # Company Name HRMS
 
+## Complete project documentation
+The implementation and user guide is available as [HRMS_Project_Complete_Documentation.pdf](./HRMS_Project_Complete_Documentation.pdf).
+It includes installation, MySQL setup, migration, login, module usage, clock workflows, API endpoints, database structure,
+backup, troubleshooting, production recommendations and actual application screenshots.
+
 A runnable Django + MySQL HRMS starter with a responsive HTML/CSS/JavaScript dashboard.
 
 ## Included modules

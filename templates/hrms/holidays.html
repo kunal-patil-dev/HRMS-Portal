@@ -1,0 +1,9 @@
+{% extends "hrms/base.html" %}
+{% block title %}Holidays{% endblock %}
+{% block heading %}Holiday calendar{% endblock %}
+{% block content %}
+<div class="two-col equal">
+  <div class="panel"><h3>Add a holiday</h3><form method="post">{% csrf_token %}<div class="form-grid">{% for f in form %}<div class="field {% if f.name == 'name' %}wide{% endif %}"><label>{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endfor %}</div><button class="btn primary">Add holiday</button></form></div>
+  <div class="panel table-wrap"><h3>Upcoming holidays</h3><table><thead><tr><th>Date</th><th>Holiday</th><th>Type</th></tr></thead><tbody>{% for h in holidays %}<tr><td>{{ h.date|date:"d M Y" }}</td><td><b>{{ h.name }}</b></td><td><span class="pill {% if h.is_optional %}amber{% else %}green{% endif %}">{% if h.is_optional %}Optional{% else %}Mandatory{% endif %}</span></td></tr>{% empty %}<tr><td colspan="3" class="empty">No holidays configured.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "hrms/base.html" %}
+{% block heading %}Notifications{% endblock %}
+{% block content %}
+<div class="panel"><h3>Activity notifications</h3>{% for n in notifications %}<div class="notification-row {% if not n.is_read %}unread{% endif %}"><div><b>{{ n.title }}</b><p class="muted">{{ n.message }}</p><small class="muted">{{ n.created_at|date:"d M Y, h:i A" }}</small></div>{% if not n.is_read %}<form method="post" action="{% url 'notification_read' n.pk %}">{% csrf_token %}<button class="btn light">Mark read</button></form>{% endif %}</div>{% empty %}<p class="muted pad">No notifications.</p>{% endfor %}</div>
+{% endblock %}

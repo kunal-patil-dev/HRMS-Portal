@@ -1,0 +1,12 @@
+{% extends "hrms/base.html" %}
+{% block title %}Reports{% endblock %}
+{% block heading %}HR reports{% endblock %}
+{% block content %}
+<div class="welcome"><div><h3>Organisation report</h3><p>Live operational summary for {{ today|date:"d M Y" }}.</p></div><div class="toolbar export-bar"><a class="btn light" href="{% url 'export_report' 'employees' %}">Export employees</a><a class="btn light" href="{% url 'export_report' 'attendance' %}">Export attendance</a><a class="btn light" href="{% url 'export_report' 'leaves' %}">Export leave</a><a class="btn light" href="{% url 'export_report' 'payroll' %}">Export payroll</a></div></div>
+<div class="two-col equal">
+  <div class="panel table-wrap"><h3>Employees by department</h3><table><thead><tr><th>Department</th><th>Employees</th></tr></thead><tbody>{% for d in departments %}<tr><td>{{ d.name }}</td><td><b>{{ d.employee_count }}</b></td></tr>{% empty %}<tr><td colspan="2" class="empty">No departments found.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="panel table-wrap"><h3>Today's attendance</h3><table><thead><tr><th>Status</th><th>Records</th></tr></thead><tbody>{% for row in attendance_status %}<tr><td>{{ row.status }}</td><td><b>{{ row.total }}</b></td></tr>{% empty %}<tr><td colspan="2" class="empty">No attendance records today.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="panel table-wrap"><h3>Leave summary</h3><table><thead><tr><th>Status</th><th>Requests</th></tr></thead><tbody>{% for row in leave_summary %}<tr><td>{{ row.status }}</td><td><b>{{ row.total }}</b></td></tr>{% empty %}<tr><td colspan="2" class="empty">No leave requests.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="panel table-wrap"><h3>Recent activity</h3><table><thead><tr><th>User</th><th>Activity</th><th>Time</th></tr></thead><tbody>{% for log in audit_logs %}<tr><td>{{ log.user.username|default:"System" }}</td><td><b>{{ log.action }}</b><small>{{ log.detail|truncatechars:50 }}</small></td><td>{{ log.created_at|date:"d M, H:i" }}</td></tr>{% empty %}<tr><td colspan="3" class="empty">No activity recorded.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

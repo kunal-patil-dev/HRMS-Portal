@@ -1,0 +1,5 @@
+{% load static %}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in | Company Name HRMS</title><link rel="stylesheet" href="{% static 'css/style.css' %}"></head>
+<body class="login-page"><main class="login-card"><img class="login-logo" src="{% static 'images/mauli-valucon-logo.png' %}" alt="Company Name logo"><div class="login-accent"></div><h1>Welcome back</h1><p class="muted">Sign in to your Company Name HRMS workspace</p>
+<form method="post">{% csrf_token %}{% if form.errors %}<p class="error">Username or password is incorrect.</p>{% endif %}
+<label>Username</label>{{ form.username }}<label>Password</label>{{ form.password }}<button class="btn primary full">Sign in <span>→</span></button></form><small class="login-foot">VALUATION · PLANNING · ESTIMATION</small></main></body></html>

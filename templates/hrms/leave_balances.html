@@ -1,0 +1,9 @@
+{% extends "hrms/base.html" %}
+{% block title %}Leave Balances{% endblock %}
+{% block heading %}Leave balances{% endblock %}
+{% block content %}
+<div class="two-col equal">
+  <div class="panel"><h3>Set annual leave balance</h3><form method="post">{% csrf_token %}<div class="form-grid">{% for f in form %}<div class="field"><label>{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endfor %}</div><button class="btn primary">Save balance</button></form></div>
+  <div class="panel table-wrap"><h3>Configured balances</h3><table><thead><tr><th>Employee</th><th>Year</th><th>Casual</th><th>Sick</th><th>Earned</th><th>Unpaid</th></tr></thead><tbody>{% for b in balances %}<tr><td><b>{{ b.employee.full_name }}</b></td><td>{{ b.year }}</td><td>{{ b.casual }}</td><td>{{ b.sick }}</td><td>{{ b.earned }}</td><td>{{ b.unpaid }}</td></tr>{% empty %}<tr><td colspan="6" class="empty">No leave balances configured.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}
