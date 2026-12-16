@@ -1,33 +1,35 @@
 {% extends "hrms/base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block heading %}Dashboard{% endblock %}
-{% block page_actions %}<a class="btn primary" href="{% url 'employee_add' %}"><span>＋</span> Add employee</a>{% endblock %}
+{% block page_actions %}{% if request.user.is_staff %}<a class="btn primary" href="{% url 'employee_add' %}"><span>＋</span> Add employee</a>{% endif %}{% endblock %}
 {% block content %}
 <div class="welcome-strip">
-  <div><h3>Welcome back, {{ request.user.first_name|default:request.user.username }}</h3><p>Here is today's workforce overview.</p></div>
+  <div><h3>Welcome back, {{ request.user.first_name|default:request.user.username }}</h3><p>{% if request.user.is_staff %}Here is today's workforce overview.{% else %}View your attendance and work hours for today.{% endif %}</p></div>
   <div class="date-chip"><span>{{ today|date:"D, d M Y" }}</span><small class="live-status"><i></i> Live · <span data-live-updated>updated</span></small></div>
 </div>
 <div class="dashboard-clock-grid">
-  <article class="clock-card panel" data-working-minutes="{{ today_attendance.working_minutes|default:0 }}" data-clock-active="{% if active_clock %}true{% else %}false{% endif %}">
-    <div class="clock-profile"><span class="clock-avatar">{{ employee.first_name|first|default:"U" }}{{ employee.last_name|first|default:"" }}</span><div><p>GOOD DAY</p><h3>{% if employee %}{{ employee.full_name }}{% else %}{{ request.user.username }}{% endif %}</h3><small>{% if employee %}{{ employee.designation|default:"Employee" }}{% else %}System account{% endif %}</small></div></div>
-    <div class="live-clock"><strong id="live-clock">--:--:--</strong><span>{{ today|date:"l, d F Y" }}</span><b class="work-mode-badge" data-work-mode>{% if today_attendance %}{{ today_attendance.work_mode }}{% else %}Not checked in{% endif %}</b></div>
-    <div class="work-mode-select" aria-label="Work location"><button type="button" class="work-mode-option {% if not today_attendance or today_attendance.work_mode == 'In office' %}selected{% endif %}" data-work-mode-option="In office">In office</button><button type="button" class="work-mode-option {% if today_attendance.work_mode == 'Out of office' %}selected{% endif %}" data-work-mode-option="Out of office">Out of office</button><button type="button" class="work-mode-option {% if today_attendance.work_mode == 'Remote' %}selected{% endif %}" data-work-mode-option="Remote">Remote</button></div>
-    <div class="clock-timestamps"><div><small>CHECK IN</small><strong data-check-in>{% if today_attendance.check_in_at %}{{ today_attendance.check_in_at|time:"h:i A" }}{% else %}--:--{% endif %}</strong></div><div><small>CHECK OUT</small><strong data-check-out>{% if today_attendance.check_out_at %}{{ today_attendance.check_out_at|time:"h:i A" }}{% else %}--:--{% endif %}</strong></div><div><small>WORKING</small><strong data-working>{{ today_attendance.working_minutes|default:0 }} min</strong></div></div>
-    <div class="clock-location"><span>Check-in location</span><strong>{% if today_attendance.check_in_location %}{{ today_attendance.check_in_location }}{% else %}Location is captured on check-in{% endif %}</strong></div>
-    <div class="clock-actions"><button class="btn clock-primary" data-clock-action="check-in" {% if active_clock %}disabled{% endif %}>Check in</button><button class="btn clock-light" data-clock-action="break-start" {% if not active_clock or active_break %}disabled{% endif %}>Start break</button><button class="btn clock-light" data-clock-action="break-end" {% if not active_break %}disabled{% endif %}>End break</button><button class="btn clock-dark" data-clock-action="check-out" {% if not active_clock %}disabled{% endif %}>Check out</button></div>
-    <div class="today-sessions"><div class="panel-head"><div><h3>Today's sessions</h3><p>Multiple check-in/check-out entries</p></div></div>{% for session in attendance_sessions %}<div class="session-row"><span class="session-status {% if not session.check_out_at %}active{% endif %}"></span><div><strong>{{ session.check_in_at|time:"h:i A" }} – {% if session.check_out_at %}{{ session.check_out_at|time:"h:i A" }}{% else %}Active{% endif %}</strong><small>{{ session.work_mode }} · {{ session.duration_minutes }} min · {{ session.check_in_location|default:"Location not recorded" }}</small></div></div>{% empty %}<p class="muted pad">No sessions for today.</p>{% endfor %}</div>
-  </article>
+  {% include "hrms/attendance_clock.html" %}
   <article class="attendance-overview panel">
     <div class="panel-head"><div><h3>Attendance overview</h3><p>{{ month_name }}</p></div><a href="{% url 'attendance_calendar' %}">Calendar</a></div>
     <div class="attendance-metrics"><div><strong>{{ present_days }}</strong><span>Present days</span></div><div><strong>{{ late_days }}</strong><span>Late marks</span></div><div><strong>{{ leave_days }}</strong><span>Leave days</span></div><div><strong>{{ total_working_hours }}h</strong><span>Total hours</span></div></div>
   </article>
 </div>
+{% if request.user.is_staff %}
 <div class="stats dashboard-stats">
   <article class="stat blue-accent"><div class="stat-icon">♙</div><div><span>ACTIVE EMPLOYEES</span><strong data-live-kpi="employee_count">{{ employee_count }}</strong><small>Current workforce</small></div></article>
   <article class="stat cyan-accent"><div class="stat-icon">▦</div><div><span>DEPARTMENTS</span><strong data-live-kpi="department_count">{{ department_count }}</strong><small>Business units</small></div></article>
   <article class="stat green-accent"><div class="stat-icon">◷</div><div><span>PRESENT TODAY</span><strong data-live-kpi="present_count">{{ present_count }}</strong><small>Attendance records</small></div></article>
   <article class="stat orange-accent"><div class="stat-icon">▣</div><div><span>PENDING LEAVES</span><strong data-live-kpi="pending_leaves">{{ pending_leaves }}</strong><small>Awaiting decision</small></div></article>
 </div>
+<article class="panel recent-panel">
+  <div class="panel-head"><div><h3>Today's team attendance</h3><p>{{ team_attendance_count }} employee attendance record{{ team_attendance_count|pluralize }}</p></div><a href="{% url 'attendance' %}">Manage attendance</a></div>
+  <div class="table-wrap"><table><thead><tr><th>Employee</th><th>Status</th><th>Mode</th><th>Check in</th><th>Check out</th><th>Net worked</th><th>Flags</th></tr></thead><tbody>
+    {% for record in team_attendance_rows %}
+    <tr><td><a class="text-link" href="{% url 'employee_detail' record.employee.pk %}"><b>{{ record.employee.full_name }}</b></a></td><td>{{ record.status }}</td><td>{{ record.work_mode }}</td><td>{{ record.check_in|time:"h:i A"|default:"—" }}</td><td>{{ record.check_out|time:"h:i A"|default:"—" }}</td><td>{{ record.working_minutes }} min</td><td>{% if record.is_late %}<span class="pill amber">Late</span>{% endif %}{% if record.is_early_checkout %}<span class="pill red">Early out</span>{% endif %}{% if not record.is_late and not record.is_early_checkout %}—{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="7" class="empty">No attendance punches recorded today.</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if team_attendance_count > 10 %}<p class="muted pad">Showing 10 of {{ team_attendance_count }} records. Open Attendance to view all.</p>{% endif %}
+</article>
 <div class="two-col dashboard-panels">
   <article class="panel chart-panel">
     <div class="panel-head"><div><h3>Workforce overview</h3><p>Daily present employees · last 7 days</p></div><a href="{% url 'attendance_calendar' %}">View calendar</a></div>
@@ -39,8 +41,11 @@
     <div class="leave-list">{% for l in recent_leaves %}<div class="leave-row"><span class="leave-avatar">{{ l.employee.first_name|first }}{{ l.employee.last_name|first }}</span><div><b>{{ l.employee.full_name }}</b><small>{{ l.leave_type }} · {{ l.start_date|date:"d M" }}–{{ l.end_date|date:"d M" }}</small></div><span class="pill {% if l.status == 'Approved' %}green{% elif l.status == 'Rejected' %}red{% else %}amber{% endif %}">{{ l.status }}</span></div>{% empty %}<p class="muted pad">No leave requests yet.</p>{% endfor %}</div>
   </article>
 </div>
+{% endif %}
+{% if request.user.is_staff %}
 <article class="panel recent-panel">
   <div class="panel-head"><div><h3>Recently added employees</h3><p>Latest additions to your organisation</p></div><a href="{% url 'employees' %}">View all employees</a></div>
   <div class="table-wrap"><table><thead><tr><th>Employee</th><th>Employee ID</th><th>Department</th><th>Status</th></tr></thead><tbody>{% for e in recent_employees %}<tr><td><span class="table-avatar">{{ e.first_name|first }}{{ e.last_name|first }}</span><b>{{ e.full_name }}</b></td><td>{{ e.employee_id }}</td><td>{{ e.department|default:"—" }}</td><td><span class="pill {% if e.status == 'Active' %}green{% else %}red{% endif %}">{{ e.status }}</span></td></tr>{% empty %}<tr><td colspan="4" class="empty">No employees yet.</td></tr>{% endfor %}</tbody></table></div>
 </article>
+{% endif %}
 {% endblock %}

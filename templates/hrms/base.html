@@ -4,15 +4,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}HRMS{% endblock %} | Company Name</title>
+  <title>{% block title %}HRMS{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body>
 <div class="app-shell">
   <aside class="sidebar">
     <a class="brand" href="{% url 'dashboard' %}">
-      <img class="brand-logo" src="{% static 'images/mauli-valucon-logo.png' %}" alt="Company Name">
-      <span class="brand-caption">Company Name <small>HR MANAGEMENT</small></span>
+      <img class="brand-logo" src="{% static 'images/hrms-logo.png' %}" alt="HRMS">
+      <span class="brand-caption">HRMS <small>HR MANAGEMENT</small></span>
     </a>
     <div class="sidebar-search"><span>⌕</span><input aria-label="Search menu" placeholder="Search"></div>
     <p class="nav-label">WORKSPACE</p>
@@ -40,6 +40,15 @@
     <header class="topbar">
       <button class="mobile-menu" type="button" aria-label="Toggle menu">☰</button>
       <div class="topbar-actions">
+        <label class="theme-picker" for="theme-select">
+          <span class="theme-picker-label">Theme</span>
+          <select id="theme-select" data-theme-select aria-label="Choose interface color theme">
+            <option value="cyan">Cyan</option>
+            <option value="blue">Blue</option>
+            <option value="violet">Violet</option>
+            <option value="emerald">Emerald</option>
+          </select>
+        </label>
         <button class="top-icon" type="button" aria-label="Messages">✉</button>
         <button class="top-icon" type="button" aria-label="Notifications">♧<span class="notification-dot"></span></button>
         <span class="top-status">HRMS ACTIVE</span>

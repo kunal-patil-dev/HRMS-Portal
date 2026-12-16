@@ -1,0 +1,36 @@
+{% extends "hrms/base.html" %}
+{% block title %}Create employee login{% endblock %}
+{% block heading %}Create employee login{% endblock %}
+{% block content %}
+<article class="panel form-panel">
+  <h3>Create login for {{ employee.full_name }}</h3>
+  <p class="muted">The employee email will be used for email sign-in. Choose a temporary password and share it with the employee securely.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="field">
+      <label for="{{ form.username.id_for_label }}">Username</label>
+      {{ form.username }}
+      {{ form.username.errors }}
+      <small class="muted">Defaulted to {{ employee.email }}; email sign-in will use the employee profile email.</small>
+    </div>
+    {% for field in form %}
+      {% if field.name == "password1" or field.name == "password2" %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        <div class="password-field">
+          {{ field }}
+          <button class="password-toggle" type="button" data-toggle-password aria-controls="{{ field.id_for_label }}" aria-pressed="false">Show</button>
+        </div>
+        {{ field.errors }}
+        {% if field.help_text %}<small class="muted">{{ field.help_text|safe }}</small>{% endif %}
+      </div>
+      {% endif %}
+    {% endfor %}
+    <div class="toolbar section-gap">
+      <button class="btn primary" type="submit">Create login</button>
+      <a class="btn light" href="{% url 'employee_detail' employee.pk %}">Cancel</a>
+    </div>
+  </form>
+</article>
+{% endblock %}

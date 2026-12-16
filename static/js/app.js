@@ -1,4 +1,36 @@
+const formatAttendanceDuration = minutes => {
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return `${String(hours).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+};
+
 document.addEventListener("DOMContentLoaded", () => {
+  const availableThemes = ["cyan", "blue", "violet", "emerald"];
+  const themeSelect = document.querySelector("[data-theme-select]");
+  const savedTheme = localStorage.getItem("hrms-color-theme");
+  const initialTheme = availableThemes.includes(savedTheme) ? savedTheme : "cyan";
+  document.body.dataset.theme = initialTheme;
+  if (themeSelect) {
+    themeSelect.value = initialTheme;
+    themeSelect.addEventListener("change", () => {
+      if (!availableThemes.includes(themeSelect.value)) return;
+      document.body.dataset.theme = themeSelect.value;
+      localStorage.setItem("hrms-color-theme", themeSelect.value);
+    });
+  }
+
+  document.querySelectorAll("[data-toggle-password]").forEach(button => {
+    button.addEventListener("click", () => {
+      const password = document.getElementById(button.getAttribute("aria-controls"));
+      if (!password) return;
+      const visible = password.type === "password";
+      password.type = visible ? "text" : "password";
+      button.textContent = visible ? "Hide" : "Show";
+      button.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+      button.setAttribute("aria-pressed", String(visible));
+    });
+  });
+
   document.querySelectorAll("form[data-confirm]").forEach(form => {
     form.addEventListener("submit", event => {
       if (!window.confirm(form.dataset.confirm)) event.preventDefault();
@@ -38,18 +70,24 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const clockCard = document.querySelector(".clock-card");
-  if (clockCard && clockCard.dataset.clockActive === "true") {
+  if (clockCard) {
     const workingTarget = document.querySelector("[data-working]");
-    let minutes = Number(clockCard.dataset.workingMinutes || 0);
-    let seconds = 0;
+    const targetMinutes = Number(clockCard.dataset.workTargetMinutes || 0);
+    const targetLabel = document.querySelector("[data-working-target]");
     window.setInterval(() => {
-      seconds += 1;
-      const elapsed = minutes + Math.floor(seconds / 60);
-      const hours = Math.floor(elapsed / 60);
-      const remainder = elapsed % 60;
-      if (workingTarget) {
-        workingTarget.textContent = `${String(hours).padStart(2, "0")}:${String(remainder).padStart(2, "0")} hrs`;
+      let seconds = Number(clockCard.dataset.workingSeconds || 0);
+      if (clockCard.dataset.clockActive === "true" && clockCard.dataset.breakRunning !== "true") {
+        seconds += 1;
+        if (seconds >= 60) {
+          clockCard.dataset.workingMinutes = String(Number(clockCard.dataset.workingMinutes || 0) + 1);
+          seconds = 0;
+        }
+      } else {
+        seconds = 0;
       }
+      clockCard.dataset.workingSeconds = String(seconds);
+      if (workingTarget) workingTarget.textContent = `${formatAttendanceDuration(Number(clockCard.dataset.workingMinutes || 0))} hrs`;
+      if (targetLabel) targetLabel.textContent = `${formatAttendanceDuration(targetMinutes)} hrs`;
     }, 1000);
   }
 
@@ -65,6 +103,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-clock-action]").forEach(button => {
     button.addEventListener("click", async () => {
       if (button.disabled) return;
+      button.disabled = true;
       let latitude = null;
       let longitude = null;
       if ((button.dataset.clockAction === "check-in" || button.dataset.clockAction === "check-out") && navigator.geolocation) {
@@ -88,18 +127,24 @@ document.addEventListener("DOMContentLoaded", () => {
         form.append("location", `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
       }
 
-      const csrfInput = document.querySelector("[name=csrfmiddlewaretoken]");
-      const response = await fetch(`/clock/${button.dataset.clockAction}/`, {
-        method: "POST",
-        headers: {"X-CSRFToken": csrfInput ? csrfInput.value : ""},
-        body: form
-      });
-      const data = await response.json();
-      if (!response.ok || !data.success) {
-        window.alert(data.message || "Unable to update attendance.");
-        return;
+      try {
+        const csrfInput = document.querySelector("[name=csrfmiddlewaretoken]");
+        const response = await fetch(`/clock/${button.dataset.clockAction}/`, {
+          method: "POST",
+          headers: {"X-CSRFToken": csrfInput ? csrfInput.value : ""},
+          body: form
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          window.alert(data.message || "Unable to update attendance.");
+          window.location.reload();
+          return;
+        }
+        window.location.reload();
+      } catch (error) {
+        button.disabled = false;
+        window.alert("Attendance could not be saved. Check your connection or sign in again, then retry.");
       }
-      window.location.reload();
     });
   });
 });
@@ -131,16 +176,48 @@ document.addEventListener("DOMContentLoaded", () => {
       if (checkIn) checkIn.textContent = data.check_in_time || "--:--";
       const checkOut = document.querySelector("[data-check-out]");
       if (checkOut) checkOut.textContent = data.check_out_time || "--:--";
+      const clockCard = document.querySelector(".clock-card");
+      if (clockCard) {
+        clockCard.dataset.clockActive = String(Boolean(data.active_clock));
+        clockCard.dataset.breakRunning = String(Boolean(data.break_running));
+        clockCard.dataset.workingMinutes = String(data.working_minutes || 0);
+        clockCard.dataset.workingSeconds = "0";
+      }
+      const workingTarget = document.querySelector("[data-working]");
+      if (workingTarget) workingTarget.textContent = `${formatAttendanceDuration(data.working_minutes || 0)} hrs`;
+      const targetLabel = document.querySelector("[data-working-target]");
+      if (targetLabel) targetLabel.textContent = `${formatAttendanceDuration(data.daily_target_minutes || 0)} hrs`;
+      const checkInLocation = document.querySelector("[data-check-in-location]");
+      if (checkInLocation) checkInLocation.textContent = data.check_in_location || "No location recorded";
+      const checkOutLocation = document.querySelector("[data-check-out-location]");
+      if (checkOutLocation) checkOutLocation.textContent = data.check_out_location || "No location recorded";
+      const attendanceState = document.querySelector("[data-attendance-state]");
+      if (attendanceState) {
+        if (data.break_running) attendanceState.textContent = "On break";
+        else if (data.is_early_checkout) attendanceState.textContent = "Early checkout recorded";
+        else if (data.daily_target_reached) attendanceState.textContent = "Daily work target met";
+        else if (data.active_clock) {
+          attendanceState.textContent = data.is_late
+            ? "Late check-in"
+            : `${formatAttendanceDuration(Math.max(0, data.daily_target_minutes - data.working_minutes))} left in target`;
+        } else if (data.check_out_time) {
+          attendanceState.textContent = "Checked out — start another session if needed";
+        } else if (data.is_late) attendanceState.textContent = "Late check-in";
+        else attendanceState.textContent = "Ready to check in";
+      }
+      document.querySelectorAll("[data-work-mode-option]").forEach(option => {
+        option.disabled = Boolean(data.active_clock);
+      });
       const clockButtons = {
         "check-in": document.querySelector('[data-clock-action="check-in"]'),
         "break-start": document.querySelector('[data-clock-action="break-start"]'),
         "break-end": document.querySelector('[data-clock-action="break-end"]'),
         "check-out": document.querySelector('[data-clock-action="check-out"]')
       };
-      if (clockButtons["check-in"]) clockButtons["check-in"].disabled = Boolean(data.active_clock);
-      if (clockButtons["check-out"]) clockButtons["check-out"].disabled = !data.active_clock;
-      if (clockButtons["break-start"]) clockButtons["break-start"].disabled = !data.active_clock || Boolean(data.break_running);
-      if (clockButtons["break-end"]) clockButtons["break-end"].disabled = !data.break_running;
+      if (clockButtons["check-in"]) clockButtons["check-in"].disabled = !data.has_employee || Boolean(data.active_clock);
+      if (clockButtons["check-out"]) clockButtons["check-out"].disabled = !data.has_employee || !data.active_clock;
+      if (clockButtons["break-start"]) clockButtons["break-start"].disabled = !data.has_employee || !data.active_clock || Boolean(data.break_running);
+      if (clockButtons["break-end"]) clockButtons["break-end"].disabled = !data.has_employee || !data.break_running;
       const stamp = document.querySelector("[data-live-updated]");
       if (stamp) stamp.textContent = data.updated_at;
     } catch (error) {

@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 from django.conf import settings
+from django.core.validators import FileExtensionValidator, MinValueValidator
 
 class Department(models.Model):
     name = models.CharField(max_length=100, unique=True)
@@ -33,6 +34,7 @@ class Employee(models.Model):
     ifsc_code = models.CharField(max_length=20, blank=True)
     pan_number = models.CharField(max_length=20, blank=True)
     uan_number = models.CharField(max_length=30, blank=True)
+    is_demo = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     @property
     def full_name(self): return f"{self.first_name} {self.last_name}"
@@ -58,6 +60,7 @@ class Attendance(models.Model):
     check_out_longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     check_out_location = models.CharField(max_length=255, blank=True)
     is_late = models.BooleanField(default=False)
+    is_early_checkout = models.BooleanField(default=False)
     WORK_MODES = [("In office", "In office"), ("Out of office", "Out of office"), ("Remote", "Remote")]
     work_mode = models.CharField(max_length=20, choices=WORK_MODES, default="In office")
     @property
@@ -106,6 +109,119 @@ class AttendanceSession(models.Model):
         if self.break_start_at and not self.break_end_at:
             break_minutes += max(0, int((timezone.now() - self.break_start_at).total_seconds() // 60))
         return max(0, elapsed - break_minutes)
+
+
+class ConsultancyClient(models.Model):
+    CLIENT_TYPES = [
+        ("Individual", "Individual"),
+        ("Builder", "Builder"),
+        ("Financial Institution", "Financial institution"),
+        ("Government", "Government body"),
+        ("Company", "Company"),
+        ("Other", "Other"),
+    ]
+    name = models.CharField(max_length=180)
+    client_type = models.CharField(max_length=24, choices=CLIENT_TYPES, default="Individual")
+    contact_person = models.CharField(max_length=160, blank=True)
+    email = models.EmailField(blank=True)
+    phone = models.CharField(max_length=30, blank=True)
+    address = models.TextField(blank=True)
+    is_demo = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+
+class ConsultancyService(models.Model):
+    name = models.CharField(max_length=140, unique=True)
+    description = models.TextField(blank=True)
+    default_fee = models.DecimalField(max_digits=12, decimal_places=2, default=0, validators=[MinValueValidator(0)])
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+
+class ConsultancyCase(models.Model):
+    ASSET_TYPES = [
+        ("Residential", "Residential property"),
+        ("Commercial", "Commercial property"),
+        ("Industrial", "Industrial property"),
+        ("Agricultural", "Agricultural property"),
+        ("Machinery", "Machinery / equipment"),
+        ("Building project", "Building / project"),
+        ("Other", "Other"),
+    ]
+    STATUSES = [
+        ("New", "New"),
+        ("Site visit", "Site visit"),
+        ("In progress", "In progress"),
+        ("Awaiting documents", "Awaiting documents"),
+        ("Draft report", "Draft report"),
+        ("Submitted", "Submitted"),
+        ("Completed", "Completed"),
+        ("On hold", "On hold"),
+        ("Cancelled", "Cancelled"),
+    ]
+    PRIORITIES = [("Normal", "Normal"), ("Urgent", "Urgent")]
+    PAYMENT_STATUSES = [
+        ("Not invoiced", "Not invoiced"),
+        ("Pending", "Pending"),
+        ("Part paid", "Part paid"),
+        ("Paid", "Paid"),
+    ]
+    title = models.CharField(max_length=180)
+    asset_type = models.CharField(max_length=24, choices=ASSET_TYPES, default="Residential")
+    property_address = models.TextField(blank=True)
+    district = models.CharField(max_length=100, blank=True)
+    received_on = models.DateField(default=timezone.localdate)
+    due_date = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=24, choices=STATUSES, default="New")
+    priority = models.CharField(max_length=10, choices=PRIORITIES, default="Normal")
+    quoted_fee = models.DecimalField(max_digits=12, decimal_places=2, default=0, validators=[MinValueValidator(0)])
+    payment_status = models.CharField(max_length=16, choices=PAYMENT_STATUSES, default="Not invoiced")
+    report_reference = models.CharField(max_length=100, blank=True)
+    notes = models.TextField(blank=True)
+    is_demo = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    assigned_to = models.ForeignKey(
+        Employee, null=True, blank=True, on_delete=models.SET_NULL, related_name="consultancy_cases"
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="consultancy_cases_created",
+    )
+    client = models.ForeignKey(ConsultancyClient, on_delete=models.PROTECT, related_name="cases")
+    service = models.ForeignKey(ConsultancyService, on_delete=models.PROTECT, related_name="cases")
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class ConsultancyDocument(models.Model):
+    name = models.CharField(max_length=160)
+    file = models.FileField(
+        upload_to="consultancy/case_documents/",
+        validators=[FileExtensionValidator(allowed_extensions=["pdf", "png", "jpg", "jpeg", "doc", "docx", "xls", "xlsx"])],
+    )
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    case = models.ForeignKey(ConsultancyCase, on_delete=models.CASCADE, related_name="documents")
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="consultancy_documents_uploaded",
+    )
+
+    class Meta:
+        ordering = ["-uploaded_at"]
 
 class LeaveRequest(models.Model):
     TYPES = [("Casual","Casual"),("Sick","Sick"),("Earned","Earned"),("Unpaid","Unpaid")]

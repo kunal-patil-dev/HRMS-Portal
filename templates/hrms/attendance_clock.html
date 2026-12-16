@@ -1,0 +1,59 @@
+<article class="clock-card panel"
+         data-working-minutes="{{ today_working_minutes|default:0 }}"
+         data-working-seconds="0"
+         data-work-target-minutes="{{ daily_target_minutes }}"
+         data-clock-active="{% if active_clock %}true{% else %}false{% endif %}"
+         data-break-running="{% if active_break %}true{% else %}false{% endif %}">
+  <div class="clock-profile">
+    <span class="clock-avatar">{{ employee.first_name|first|default:"U" }}{{ employee.last_name|first|default:"" }}</span>
+    <div><p>ATTENDANCE CLOCK</p><h3>{% if employee %}{{ employee.full_name }}{% else %}{{ request.user.username }}{% endif %}</h3>
+      <small>{% if employee %}{{ employee.designation|default:"Employee" }}{% else %}Link this account to an active employee profile{% endif %}</small>
+    </div>
+  </div>
+  <div class="live-clock">
+    <strong id="live-clock">--:--:--</strong>
+    <span>{{ today|date:"l, d F Y" }}</span>
+    <b class="work-mode-badge" data-work-mode>{% if today_attendance %}{{ today_attendance.work_mode }}{% else %}Not checked in{% endif %}</b>
+  </div>
+  {% if employee %}
+  <div class="work-mode-select" aria-label="Work location">
+    <button type="button" class="work-mode-option {% if not today_attendance or today_attendance.work_mode == 'In office' %}selected{% endif %}" data-work-mode-option="In office" {% if active_clock %}disabled{% endif %}>In office</button>
+    <button type="button" class="work-mode-option {% if today_attendance.work_mode == 'Out of office' %}selected{% endif %}" data-work-mode-option="Out of office" {% if active_clock %}disabled{% endif %}>Out of office</button>
+    <button type="button" class="work-mode-option {% if today_attendance.work_mode == 'Remote' %}selected{% endif %}" data-work-mode-option="Remote" {% if active_clock %}disabled{% endif %}>Remote</button>
+  </div>
+  <p class="clock-gps-help">GPS is optional. For outdoor work, choose <strong>Out of office</strong>; denying location permission never blocks a punch.</p>
+  {% endif %}
+  <div class="clock-timestamps">
+    <div><small>CHECK IN</small><strong data-check-in>{% if today_attendance.check_in_at %}{{ today_attendance.check_in_at|time:"h:i A" }}{% else %}--:--{% endif %}</strong></div>
+    <div><small>CHECK OUT</small><strong data-check-out>{% if today_attendance.check_out_at %}{{ today_attendance.check_out_at|time:"h:i A" }}{% else %}--:--{% endif %}</strong></div>
+    <div><small>NET WORKED</small><strong data-working>{{ today_working_label }}</strong><small>of <span data-working-target>{{ daily_target_label }}</span> target</small></div>
+  </div>
+  <div class="attendance-policy">
+    <p><strong>Shift:</strong> {{ shift_start|time:"g:i A" }}–{{ shift_end|time:"g:i A" }} · Late after {{ late_after|time:"g:i A" }} ·
+      <span data-attendance-state>{% if active_break %}On break{% elif today_attendance.is_early_checkout %}Early checkout recorded{% elif daily_target_reached %}Daily target met{% elif today_attendance.is_late %}Late check-in{% elif active_clock %}Working toward daily target{% elif today_attendance.check_out_at %}Checked out — start another session if needed{% else %}Ready to check in{% endif %}</span>
+    </p>
+    <p>Check out before starting another session. You can record multiple sessions during the day; only completed work time is counted. Break allowance: {{ break_target_minutes }} min; only recorded breaks are deducted.</p>
+  </div>
+  <div class="clock-location">
+    <div><span>Check-in GPS</span><strong data-check-in-location>{{ today_attendance.check_in_location|default:"No location recorded" }}</strong></div>
+    <div><span>Check-out GPS</span><strong data-check-out-location>{{ today_attendance.check_out_location|default:"No location recorded" }}</strong></div>
+  </div>
+  <div class="clock-actions">
+    <button class="btn clock-primary" data-clock-action="check-in" {% if not employee or active_clock %}disabled{% endif %}>Check in</button>
+    <button class="btn clock-light" data-clock-action="break-start" {% if not employee or not active_clock or active_break %}disabled{% endif %}>Start break</button>
+    <button class="btn clock-light" data-clock-action="break-end" {% if not employee or not active_break %}disabled{% endif %}>End break</button>
+    <button class="btn clock-dark" data-clock-action="check-out" {% if not employee or not active_clock %}disabled{% endif %}>Check out</button>
+  </div>
+  {% if not employee %}<p class="muted">An administrator must link this login to the correct active employee profile before clock actions can be recorded.</p>{% endif %}
+  <div class="today-sessions">
+    <div class="panel-head"><div><h3>Today's sessions</h3><p>Check in/out multiple times; each session is tracked</p></div></div>
+    {% for session in attendance_sessions %}
+      <div class="session-row">
+        <span class="session-status {% if not session.check_out_at %}active{% endif %}"></span>
+        <div><strong>{{ session.check_in_at|time:"h:i A" }} – {% if session.check_out_at %}{{ session.check_out_at|time:"h:i A" }}{% else %}Active{% endif %}</strong>
+          <small>{{ session.work_mode }} · {{ session.duration_minutes }} min · In: {{ session.check_in_location|default:"GPS unavailable" }} · Out: {{ session.check_out_location|default:"GPS unavailable" }}</small>
+        </div>
+      </div>
+    {% empty %}<p class="muted pad">No sessions for today.</p>{% endfor %}
+  </div>
+</article>

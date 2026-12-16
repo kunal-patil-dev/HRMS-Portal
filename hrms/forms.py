@@ -1,11 +1,53 @@
 from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm
+from django.core.exceptions import ValidationError
 from .models import Employee, Department, Attendance, LeaveRequest, Payroll, LeaveBalance, Holiday, AttendanceCorrection, ExpenseClaim, Advance, Loan
+
 
 class StyledModelForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs["class"] = "form-control"
+
+
+class EmployeeLoginCreationForm(UserCreationForm):
+    class Meta:
+        model = get_user_model()
+        fields = ("username",)
+
+    def __init__(self, *args, employee, **kwargs):
+        self.employee = employee
+        super().__init__(*args, **kwargs)
+        self.fields["username"].initial = employee.email
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "form-control"
+
+    def clean_username(self):
+        username = super().clean_username()
+        user_model = get_user_model()
+        if user_model._default_manager.filter(username__iexact=username).exists():
+            raise ValidationError("This username already exists.")
+        return username
+
+    def clean(self):
+        cleaned_data = super().clean()
+        user_model = get_user_model()
+        if user_model._default_manager.filter(email__iexact=self.employee.email).exists():
+            self.add_error(
+                "username",
+                "An account already uses this employee email. Link the existing account from the employee form.",
+            )
+        return cleaned_data
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.email = self.employee.email
+        if commit:
+            user.save()
+        return user
+
 
 class EmployeeForm(StyledModelForm):
     class Meta:
@@ -27,6 +69,42 @@ class AttendanceForm(StyledModelForm):
         fields = ["employee","date","status","check_in","check_out","remarks"]
         widgets = {"date": forms.DateInput(attrs={"type":"date"}), "check_in": forms.TimeInput(attrs={"type":"time"}), "check_out": forms.TimeInput(attrs={"type":"time"})}
 
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get("check_out") and not cleaned_data.get("check_in"):
+            self.add_error("check_out", "Check-in time is required when a check-out time is entered.")
+        if cleaned_data.get("status") in ("Absent", "Leave") and (
+            cleaned_data.get("check_in") or cleaned_data.get("check_out")
+        ):
+            self.add_error("status", "Clear the punch times before marking attendance absent or on leave.")
+        return cleaned_data
+
+
+class AttendanceRecordEditForm(StyledModelForm):
+    adjustment_note = forms.CharField(
+        max_length=255,
+        label="Adjustment reason",
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+    class Meta:
+        model = Attendance
+        fields = ["status", "check_in", "check_out", "remarks"]
+        widgets = {
+            "check_in": forms.TimeInput(attrs={"type": "time"}),
+            "check_out": forms.TimeInput(attrs={"type": "time"}),
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get("check_out") and not cleaned_data.get("check_in"):
+            self.add_error("check_out", "Check-in time is required when a check-out time is entered.")
+        if cleaned_data.get("status") in ("Absent", "Leave") and (
+            cleaned_data.get("check_in") or cleaned_data.get("check_out")
+        ):
+            self.add_error("status", "Clear the punch times before marking attendance absent or on leave.")
+        return cleaned_data
+
 class LeaveRequestForm(StyledModelForm):
     class Meta:
         model = LeaveRequest
@@ -39,6 +117,9 @@ class LeaveRequestForm(StyledModelForm):
         return data
 
 class PayrollForm(StyledModelForm):
+    month = forms.IntegerField(min_value=1, max_value=12)
+    year = forms.IntegerField(min_value=1, max_value=9999)
+
     class Meta:
         model = Payroll
         fields = ["employee","month","year","basic","allowances","deductions","paid"]
